@@ -1,8 +1,9 @@
 terraform {
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = ">= 4"
+      source = "hashicorp/aws"
+      # For aws_iam_role_policy_attachments_exclusive.
+      version = ">= 5.72"
     }
   }
 
@@ -70,11 +71,10 @@ resource "aws_iam_role_policy_attachment" "attach" {
   }
 }
 
-resource "aws_iam_role_policy_attachment" "managed" {
-  for_each = var.policy_arns
-
-  role       = aws_iam_role.role.name
-  policy_arn = each.value
+# Attaches var.policy_arns, and detaches any managed policy attached outside this module.
+resource "aws_iam_role_policy_attachments_exclusive" "managed" {
+  role_name   = aws_iam_role.role.name
+  policy_arns = concat([aws_iam_policy.policy.arn], tolist(var.policy_arns))
 }
 
 output "arn" {
